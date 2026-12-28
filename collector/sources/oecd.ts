@@ -8,7 +8,7 @@ const COLUMNS = ['REF_AREA', 'UNIT_MEASURE', 'TIME_PERIOD', 'OBS_VALUE', 'OBS_ST
 
 export const oecd: Source = {
   id: 'oecd', name: 'OECD', homeUrl: 'https://www.oecd.org/en/data.html',
-  license: '出典表示により再利用可', credit: '出典: OECD Data Explorer', allowLink: true, intervalDays: 7,
+  license: '商用を含め再利用可（出典表示が必要）', credit: '出典: OECD Data Explorer', allowLink: true, intervalDays: 7,
   async collect(): Promise<Collected> {
     const series = new Map<string, Series>(), observations: Observation[] = [];
     const add = (r: Record<string, string>, make: (region: string) => Omit<Series, 'region' | 'sourceUrl' | 'category' | 'compareGroup'>) => {
@@ -24,7 +24,7 @@ export const oecd: Source = {
     };
 
     const wages = parseCsvRecords(
-      await fetchText(`${API}/OECD.SDD.TPS,DSD_EAR@DF_HOU_EAR,1.0/all?startPeriod=2005&format=csvfile`),
+      await fetchText(`${API}/OECD.SDD.TPS,DSD_EAR@DF_HOU_EAR,1.0/.EAR.IX.Y.C.S1.Q?startPeriod=2005-Q1&format=csvfile`),
       [...COLUMNS, 'ADJUSTMENT', 'ACTIVITY', 'FREQ', 'BASE_PER']);
     for (const r of wages) {
       if (r.FREQ !== 'Q' || r.ADJUSTMENT !== 'Y' || r.ACTIVITY !== 'C') continue;

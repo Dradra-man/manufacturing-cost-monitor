@@ -30,6 +30,14 @@ const ITEMS: [string, string, string, Category][] = [
   ['coke', 'Coke (Quasi Primary Metallurgical Coke)', 'コークス', 'energy'],
 ];
 
+// 2026年1月に英語表記だけが変わった品目の旧表記（規格は同じ）
+const OLD_LABELS: Record<string, string> = {
+  corrugated: 'Corrugated Paper (AA Class 120g)',
+  lng: 'Liquefied Natural Gas',
+  lpg: 'Liquefied Petroleum Gas',
+  coal_thermal: 'Shanxi Superior Mixed Coal (5500 kilocalorie)',
+};
+
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 /** 空白、全角括弧などの表記ゆれを吸収する */
@@ -73,9 +81,14 @@ export function parseTable(html: string): Map<string, [string, string]> {
   return out;
 }
 
+export function findItem(table: Map<string, [string, string]>, key: string, label: string) {
+  const old = OLD_LABELS[key];
+  return table.get(normalizeName(label)) ?? (old ? table.get(normalizeName(old)) : undefined);
+}
+
 export const nbs: Source = {
   id: 'nbs', name: '中国国家統計局', homeUrl: 'https://www.stats.gov.cn/english/',
-  license: '統計データの利用可。転載時は所定の出典表示が必要',
+  license: '統計データの利用可。引用時は所定の出典表示が必要',
   credit: 'Quoted from the website of the National Bureau of Statistics (www.stats.gov.cn)',
   allowLink: true, intervalDays: 1,
   async collect(ctx: CollectContext): Promise<Collected> {
@@ -115,7 +128,7 @@ export const nbs: Source = {
       const table = parseTable(html);
       const absent: string[] = [];
       for (const [key, label] of ITEMS) {
-        const hit = table.get(normalizeName(label));
+        const hit = findItem(table, key, label);
         if (!hit) { absent.push(label); continue; }
         if (hit[0].toLowerCase() !== 'ton') throw new Error(`単位が変わった: ${label} ${hit[0]}`);
         observations.push({ seriesId: `nbs.${key}`, start: r.start, value: toNumber(hit[1]), status: 'ok', publishedAt: r.published });
@@ -129,7 +142,7 @@ export const nbs: Source = {
       const latest = [...releases.values()].sort((a, b) => b.start.localeCompare(a.start))[0]!;
       const table = parseTable(await fetchText(latest.url));
       for (const [key, label] of ITEMS) {
-        const hit = table.get(normalizeName(label));
+        const hit = findItem(table, key, label);
         if (hit) observations.push({ seriesId: `nbs.${key}`, start: latest.start, value: toNumber(hit[1]), status: 'ok', publishedAt: latest.published });
       }
     }

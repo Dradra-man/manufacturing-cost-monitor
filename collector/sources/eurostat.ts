@@ -74,18 +74,24 @@ export function* cells(j: JsonStat): Generator<{ dims: Record<string, string>; v
   }
 }
 
-function region(geo: string): string | null {
-  if (geo === 'EU27_2020') return 'EU';
-  if (geo === 'EL') return 'GR';
-  if (geo === 'UK') return 'GB';
-  return /^[A-Z]{2}$/.test(geo) && geo !== 'EA' && geo !== 'EU' ? geo : null; // 旧加盟国ベースの集計は除く
+// 商用で再利用できるのは EU、EFTA、加盟候補国のデータだけ（英国、米国、コソボ等は対象外）
+const REUSABLE = new Set([
+  'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
+  'CH', 'IS', 'LI', 'NO',
+  'AL', 'BA', 'GE', 'MD', 'ME', 'MK', 'RS', 'TR', 'UA',
+]);
+
+export function region(geo: string): string | null {
+  if (geo === 'EU27_2020') return 'EU'; // 旧加盟国ベースの集計は除く
+  const code = geo === 'EL' ? 'GR' : geo;
+  return REUSABLE.has(code) ? code : null;
 }
 
 const FREQ: Record<string, Frequency> = { M: 'M', Q: 'Q', S: 'S', A: 'A' };
 
 export const eurostat: Source = {
   id: 'eurostat', name: 'Eurostat', homeUrl: 'https://ec.europa.eu/eurostat',
-  license: '出典表示により再利用可（CC BY 4.0）', credit: '出典: Eurostat', allowLink: true, intervalDays: 7,
+  license: '商用を含め再利用可（EU、EFTA、加盟候補国のデータ。出典表示が必要）', credit: '出典: Eurostat', allowLink: true, intervalDays: 7,
   async collect(): Promise<Collected> {
     const series = new Map<string, Series>(), observations: Observation[] = [];
     for (const d of DEFS) {

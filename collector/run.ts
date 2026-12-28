@@ -1,4 +1,4 @@
-// 使い方: node collector/run.ts [--force] [--source=boj,nbs] [--db=data/mci.sqlite]
+// 使い方: node collector/run.ts [--force] [--source=customs,nbs] [--db=data/mci.sqlite]
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
