@@ -26,7 +26,7 @@ const ITEMS: [string, string, string, string, Category, string, string, string?]
 ];
 
 export const worldbank: Source = {
-  id: 'worldbank', name: '世界銀行 Commodity Markets', homeUrl: PAGE,
+  id: 'worldbank', name: '世界銀行', homeUrl: PAGE,
   license: 'CC BY 4.0', credit: '出典: The World Bank, Commodity Price Data (The Pink Sheet)',
   allowLink: true, intervalDays: 7,
   async collect(): Promise<Collected> {

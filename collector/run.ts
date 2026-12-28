@@ -51,6 +51,8 @@ async function collectOne(s: Source): Promise<boolean> {
     const message = (e as Error).message;
     store.logRun(s.id, startedAt, 0, [], message);
     console.error(`失敗 ${s.id}: ${message}（前回のデータを保持）`);
+    // GitHub Actionsの結果画面に、失敗した情報源を表示する
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=取得失敗 ${s.id}::${message.replace(/\r?\n/g, ' ')}`);
     return false;
   }
 }
