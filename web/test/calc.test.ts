@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canCompareRaw, isStale, previousChange, rangeAvailable, rebase, shiftMonths, sliceRange, toCsv, yearChange } from '../src/calc.ts';
-import type { Point } from '../src/types.ts';
+import {
+  canCompareRaw, defaultGroup, indexSeries, isStale, monthsChange, previousChange, rangeAvailable, rankingGroups, rebase, recentMoves, shiftMonths,
+  sliceRange, spansFor, toCsv, topMoves, yearChange,
+} from '../src/calc.ts';
+import type { Moves, Point } from '../src/types.ts';
 
 const pts = (...a: [string, number | null][]): Point[] => a.map(([start, value]) => ({ start, value, status: value === null ? 'missing' : 'ok' }));
 const monthly = (n: number) => pts(...Array.from({ length: n }, (_, i): [string, number] => [shiftMonths('2020-01-01', i), 100 + i]));
@@ -55,4 +58,36 @@ test('更新停止の判定とCSVの引用符', () => {
   assert.equal(isStale('2026-10-31', 'M', '2026-12-29'), false);
   assert.equal(isStale('2024-03-31', 'Q', '2026-12-29'), true);
   assert.equal(toCsv([['a', 'b,"c"', null], [1, '改\n行', 2]]), '\uFEFFa,"b,""c""",\r\n1,"改\n行",2\r\n');
+});
+
+test('比較期間ごとの変動率。頻度に合わない比較期間は作らない', () => {
+  assert.equal(monthsChange(pts(['2026-08-01', 100], ['2026-10-01', 105], ['2026-11-01', 120]), 2, 'M', 3)!.pct.toFixed(1), '20.0');
+  assert.equal(monthsChange(pts(['2026-07-01', 100], ['2026-11-01', 120]), 1, 'M', 3), null);
+  assert.deepEqual(spansFor('A'), ['prev']);
+  const m = recentMoves(monthly(20), 'M');
+  assert.equal(m.length, 4);
+  assert.deepEqual(m.at(-1), ['2021-08-01', 119, 'ok', { prev: [0.8475, '2021-07-01'], m3: [2.5862, '2021-05-01'], m6: [5.3097, '2021-02-01'], y1: [11.215, '2020-08-01'] }]);
+});
+
+test('ランキングは対象期間と比較元が両方一致する系列だけで集計する', () => {
+  const mv = (start: string, from: string, pct: number): Moves => [[start, 1, 'ok', { prev: [pct, from] }]];
+  const groups = rankingGroups([
+    ['a', mv('2026-10-01', '2026-09-01', 5)], ['b', mv('2026-10-01', '2026-09-01', -3)], ['c', mv('2026-10-01', '2026-09-01', 0)],
+    ['late', mv('2026-11-01', '2026-10-01', 99)], ['gap', mv('2026-10-01', '2026-08-01', 88)], ['none', [['2026-10-01', 1, 'ok', { prev: null }]]],
+  ], 'prev');
+  const g = defaultGroup(groups)!; // 1件だけ公表の早い11月ではなく、そろっている10月を選ぶ
+  assert.deepEqual([g.start, g.from, g.list.map(r => r.id)], ['2026-10-01', '2026-09-01', ['a', 'b', 'c']]);
+  assert.deepEqual(topMoves(g.list, 1).map(r => r.id), ['a']);
+  assert.deepEqual(topMoves(g.list, -1).map(r => r.id), ['b']);
+  assert.equal(defaultGroup(rankingGroups([], 'prev')), undefined);
+  const many = Array.from({ length: 9 }, (_, i) => ({ id: String(i), value: 1, provisional: false, pct: i - 1 }));
+  assert.deepEqual(topMoves(many, 1).map(r => r.pct), [7, 6, 5, 4, 3]);
+});
+
+test('複数系列を、値がそろう最初の時点を100にそろえる', () => {
+  const input = [{ id: 'a', frequency: 'M' as const, points: monthly(20) }, { id: 'b', frequency: 'M' as const, points: monthly(20).slice(15) }];
+  const auto = indexSeries(input, '1y', '2021-08-01', '');
+  assert.equal(auto.base, '2021-04-01');
+  assert.deepEqual(auto.points.map(p => p.find(x => x.start === '2021-04-01')!.value), [100, 100]);
+  assert.deepEqual(indexSeries(input, '1y', '2021-08-01', '2020-09').points.map(p => p.length), [13, 0]);
 });

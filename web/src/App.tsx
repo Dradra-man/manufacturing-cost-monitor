@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Compare } from './Compare.tsx';
 import { Detail } from './Detail.tsx';
 import { formatTime } from './format.ts';
-import { Home, type Filters } from './Home.tsx';
+import { FavoriteCards, Home } from './Home.tsx';
+import { List, type Filters } from './List.tsx';
 import { loadCatalog, MAX_COMPARE, useIdList } from './store.ts';
 import type { Catalog } from './types.ts';
 
@@ -27,12 +28,14 @@ export function App() {
 
   const byId = useMemo(() => new Map(catalog?.series.map(s => [s.id, s])), [catalog]);
   const sources = useMemo(() => new Map(catalog?.sources.map(s => [s.id, s])), [catalog]);
-  const picked = compare.filter(id => byId.has(id)); // 廃止された系列は無視する
+  // 廃止された系列は無視する
+  const picked = compare.filter(id => byId.has(id)), saved = favorites.filter(id => byId.has(id));
 
   const lastRun = catalog?.sources.map(s => s.lastSuccess).filter(x => x !== null).sort().at(-1) ?? null;
   const old = catalog && (!lastRun || Date.now() - Date.parse(lastRun) > 3 * 86_400_000);
   const [page, id] = [route.split('/')[0], decodeURIComponent(route.split('/').slice(1).join('/'))];
 
+  const tabs: [string, string][] = [['', 'ホーム'], ['list', '指標一覧'], ['compare', `比較${picked.length ? `（${picked.length}）` : ''}`], ['favorites', 'お気に入り']];
   let body;
   if (error) body = <p className="notice error">データを読み込めませんでした（{error}）。時間をおいて再読み込みしてください。</p>;
   else if (!catalog) body = <p className="notice">読み込み中</p>;
@@ -42,10 +45,17 @@ export function App() {
       ? <Detail key={id} series={series} source={sources.get(series.sourceId)!} siblings={catalog.series.filter(s => s.indicatorId === series.indicatorId && s.id !== id)}
           favorite={favorites.includes(id)} onFavorite={() => toggleFavorite(id)} compared={picked.includes(id)}
           full={picked.length >= MAX_COMPARE} onCompare={() => toggleCompare(id, MAX_COMPARE)} onCompareWith={setCompare} />
-      : <p className="notice error">指標が見つかりません。<a href="#/">一覧へ戻る</a></p>;
+      : <p className="notice error">指標が見つかりません。<a href="#/list">指標一覧へ戻る</a></p>;
   } else if (page === 'compare') body = <Compare catalog={catalog} ids={picked} onToggle={i => toggleCompare(i, MAX_COMPARE)} onClear={() => setCompare([])} />;
-  else body = <Home catalog={catalog} sources={sources} filters={filters} setFilters={setFilters} favorites={favorites} onFavorite={toggleFavorite}
-    compare={picked} onCompare={i => toggleCompare(i, MAX_COMPARE)} />;
+  else if (page === 'list') body = <List catalog={catalog} sources={sources} filters={filters} setFilters={setFilters} favorites={favorites} onFavorite={toggleFavorite}
+    compare={picked} onCompare={i => toggleCompare(i, MAX_COMPARE)} openStatus={id === 'status'} />;
+  else if (page === 'favorites') body = (
+    <>
+      <h1>お気に入り</h1>
+      <section><FavoriteCards list={saved.map(i => byId.get(i)!)} onFavorite={toggleFavorite} /></section>
+    </>
+  );
+  else body = <Home catalog={catalog} byId={byId} favorites={saved} onFavorite={toggleFavorite} onCompareWith={setCompare} />;
 
   return (
     <>
@@ -53,8 +63,7 @@ export function App() {
         <div className="wrap">
           <a className="brand" href="#/">Manufacturing Cost Intelligence</a>
           <nav>
-            <a href="#/" aria-current={page !== 'compare' && page !== 'series' ? 'page' : undefined}>一覧</a>
-            <a href="#/compare" aria-current={page === 'compare' ? 'page' : undefined}>比較{picked.length > 0 && `（${picked.length}）`}</a>
+            {tabs.map(([key, label]) => <a key={key} href={`#/${key}`} aria-current={page === key ? 'page' : undefined}>{label}</a>)}
           </nav>
           <span className="updated">最終取得 {formatTime(lastRun)}</span>
         </div>

@@ -4,6 +4,11 @@ export type { Category, Frequency, ObservationStatus };
 export interface Point { start: string; value: number | null; status: ObservationStatus }
 export interface Change { pct: number; from: string }
 
+/** 比較期間 */
+export type Span = 'prev' | 'm3' | 'm6' | 'y1';
+/** [期間の初日, 値, 状態, 比較期間ごとの [変動率%, 比較元の期間の初日]] */
+export type Moves = [string, number, ObservationStatus, Partial<Record<Span, [number, string] | null>>][];
+
 export interface SeriesInfo {
   id: string; indicatorId: string; name: string; category: Category; region: string;
   valueType: 'price' | 'index' | 'rate'; unit: string; currency: string | null; basePeriod: string | null;
@@ -18,6 +23,9 @@ export interface SourceInfo {
   id: string; name: string; homeUrl: string; license: string; credit: string; allowLink: boolean;
   lastSuccess: string | null; lastRun: string | null; error: string | null;
 }
+
+/** 系列ID -> 直近の変動率。更新が止まっている系列は含めない */
+export type MovesFile = Record<string, Moves>;
 
 export interface Catalog { generatedAt: string; sources: SourceInfo[]; series: SeriesInfo[] }
 

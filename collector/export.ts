@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { parseArgs } from 'node:util';
-import { isStale, previousChange, yearChange } from '../web/src/calc.ts';
-import type { Catalog, Frequency, Point, SeriesFile, SeriesInfo, SourceInfo } from '../web/src/types.ts';
+import { isStale, previousChange, recentMoves, yearChange } from '../web/src/calc.ts';
+import type { Catalog, Frequency, MovesFile, Point, SeriesFile, SeriesInfo, SourceInfo } from '../web/src/types.ts';
 
 const { values: opt } = parseArgs({
   options: { db: { type: 'string', default: 'data/mci.sqlite' }, out: { type: 'string', default: 'web/public/data' } },
@@ -17,6 +17,7 @@ mkdirSync(dir, { recursive: true });
 const today = new Date().toISOString().slice(0, 10);
 const SPARK = 24;
 const list: SeriesInfo[] = [];
+const moves: MovesFile = {};
 const written = new Set<string>();
 const select = db.prepare('SELECT * FROM observations WHERE series_id=? ORDER BY period_start');
 
@@ -37,6 +38,7 @@ for (const s of db.prepare('SELECT * FROM series ORDER BY series_id').all() as R
     stale: isStale(end, frequency, today),
     spark: points.slice(0, points.indexOf(last) + 1).slice(-SPARK).map(p => p.value),
   });
+  if (!isStale(end, frequency, today)) moves[s.series_id] = recentMoves(valued, frequency);
   const dates: (string | null)[] = [];
   const ref = (d: string | null) => { const i = dates.indexOf(d); return i >= 0 ? i : dates.push(d) - 1; };
   const file: SeriesFile = {
@@ -60,4 +62,5 @@ const sources = (db.prepare(`SELECT s.*,
   }));
 const catalog: Catalog = { generatedAt: new Date().toISOString(), sources, series: list };
 writeFileSync(join(opt.out, 'catalog.json'), JSON.stringify(catalog));
+writeFileSync(join(opt.out, 'moves.json'), JSON.stringify(moves));
 console.log(`出力: ${list.length}系列、${sources.length}情報源 -> ${opt.out}`);

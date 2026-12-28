@@ -1,5 +1,5 @@
 import { shiftMonths } from './calc.ts';
-import type { Category, Frequency } from './types.ts';
+import type { Category, Frequency, SeriesInfo } from './types.ts';
 
 export const CATEGORIES: [Category, string][] = [
   ['material', '材料費'], ['labor', '人件費'], ['energy', 'エネルギー費'], ['fx', '為替'], ['logistics', '物流費'],
@@ -13,6 +13,7 @@ export const STATUS = { ok: '取得済み', provisional: '速報・暫定', miss
 const names = new Intl.DisplayNames('ja', { type: 'region' });
 const REGION: Record<string, string> = { WLD: '国際市況', US: '米国', GB: '英国', EU: 'EU（27か国）', HK: '香港', MO: 'マカオ' };
 export const regionName = (r: string) => REGION[r] ?? names.of(r) ?? r;
+export const seriesLabel = (s: Pick<SeriesInfo, 'name' | 'region'>) => `${s.name}（${regionName(s.region)}）`;
 /** 一覧の先頭に置く国・地域 */
 export const FOCUS = ['JP', 'CN', 'KR', 'ID'];
 

@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { canCompareRaw, rangeAvailable, RANGES, rebase, sliceRange, type RangeKey } from './calc.ts';
+import { canCompareRaw, indexSeries, rangeAvailable, RANGES, sliceRange, type RangeKey } from './calc.ts';
 import { Chart, COLORS } from './Chart.tsx';
 import { pickRange, RangeButtons, toPoints } from './Detail.tsx';
-import { formatPeriod, formatValue, FREQUENCY, regionName } from './format.ts';
+import { formatPeriod, formatValue, seriesLabel as label } from './format.ts';
+import { Picker } from './parts.tsx';
 import { csvRows, downloadCsv, MAX_COMPARE, useSeries } from './store.ts';
-import type { Catalog, SeriesInfo } from './types.ts';
-
-const label = (s: SeriesInfo) => `${s.name}（${regionName(s.region)}）`;
+import type { Catalog } from './types.ts';
 
 export function Compare({ catalog, ids, onToggle, onClear }: { catalog: Catalog; ids: string[]; onToggle: (id: string) => void; onClear: () => void }) {
   const picked = useMemo(() => ids.map(id => catalog.series.find(s => s.id === id)!), [catalog, ids.join()]);
@@ -14,7 +13,6 @@ export function Compare({ catalog, ids, onToggle, onClear }: { catalog: Catalog;
   const [wanted, setWanted] = useState<RangeKey | null>(null);
   const [raw, setRaw] = useState(false);
   const [baseInput, setBase] = useState('');
-  const [text, setText] = useState('');
 
   const rawOk = canCompareRaw(picked);
   const useRaw = raw && rawOk;
@@ -24,24 +22,15 @@ export function Compare({ catalog, ids, onToggle, onClear }: { catalog: Catalog;
   const range = pickRange(available, wanted, ['3y', '1y', '5y', '6m', '3m', '1m']);
 
   const { lines, base, outside } = useMemo(() => {
-    const cut = picked.map(s => ({ s, points: range ? sliceRange(all.get(s.id)!, range, latest) : [] }));
-    // 既定の基準時点は、表示期間の中で全系列の値がそろう最初の日
-    const firsts = cut.map(c => c.points.find(p => p.value !== null)?.start).filter(x => x !== undefined).sort();
-    const start = firsts.at(-1) ?? '';
-    const base = baseInput ? `${baseInput}-01` : start;
-    const out: SeriesInfo[] = [];
-    const lines = cut.map(({ s, points }) => {
-      if (useRaw) { if (!points.some(p => p.value !== null)) out.push(s); return { id: s.id, label: label(s), frequency: s.frequency, points }; }
-      const based = base ? rebase(all.get(s.id)!, base, s.frequency) : null;
-      const shown = based && range ? sliceRange(based, range, latest) : [];
-      if (!shown.some(p => p.value !== null)) out.push(s);
-      return { id: s.id, label: label(s), frequency: s.frequency, points: shown };
-    });
-    return { lines, base, outside: out };
+    const input = picked.map(s => ({ id: s.id, frequency: s.frequency, points: all.get(s.id)! }));
+    const index = indexSeries(input, range, latest, baseInput);
+    const lines = picked.map((s, i) => ({
+      id: s.id, label: label(s), frequency: s.frequency,
+      points: useRaw ? (range ? sliceRange(input[i]!.points, range, latest) : []) : index.points[i]!,
+    }));
+    return { lines, base: index.base, outside: picked.filter((_, i) => !lines[i]!.points.some(p => p.value !== null)) };
   }, [picked, all, range, latest, baseInput, useRaw]);
 
-  const words = text.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
-  const hits = words.length ? catalog.series.filter(s => !ids.includes(s.id) && words.every(w => `${label(s)} ${s.unit}`.normalize('NFKC').toLowerCase().includes(w))).slice(0, 12) : [];
   const ready = picked.every(s => files.has(s.id));
   const exportCsv = () => downloadCsv('mci_compare.csv', picked.flatMap(s => csvRows(s, catalog.sources.find(x => x.id === s.sourceId)!, files.get(s.id)!)));
 
@@ -50,12 +39,8 @@ export function Compare({ catalog, ids, onToggle, onClear }: { catalog: Catalog;
       <div className="title"><h1>比較</h1>
         {ids.length > 0 && <div className="actions"><button type="button" onClick={onClear}>すべて外す</button><button type="button" disabled={!ready} onClick={exportCsv}>CSV出力</button></div>}
       </div>
-      <div className="add">
-        <input type="search" aria-label="比較する指標を検索" disabled={ids.length >= MAX_COMPARE} value={text} onChange={e => setText(e.target.value)}
-          placeholder={ids.length >= MAX_COMPARE ? `比較は${MAX_COMPARE}件までです` : '指標名や国名で検索して追加'} />
-        {words.length > 0 && ids.length < MAX_COMPARE && <ul>{hits.length ? hits.map(s => (
-          <li key={s.id}><button type="button" onClick={() => { onToggle(s.id); setText(''); }}>{label(s)} <small>{s.unit}・{FREQUENCY[s.frequency]}</small></button></li>)) : <li className="muted">該当なし</li>}</ul>}
-      </div>
+      <Picker series={catalog.series.filter(s => !ids.includes(s.id))} disabled={ids.length >= MAX_COMPARE} label="比較する指標を検索"
+        placeholder={ids.length >= MAX_COMPARE ? `比較は${MAX_COMPARE}件までです` : '指標名や国名で検索して追加'} onPick={onToggle} />
       {!ids.length && <p className="notice">比較する指標を追加してください（{MAX_COMPARE}件まで）</p>}
       {error && <p className="notice error">データを読み込めませんでした（{error}）</p>}
       {ids.length > 0 && (

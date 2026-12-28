@@ -43,7 +43,7 @@ export function Detail({ series: s, source, siblings, favorite, onFavorite, comp
 
   return (
     <>
-      <p className="crumb"><a href="#/">一覧</a> / {categoryName(s.category)}</p>
+      <p className="crumb"><a href="#/list">指標一覧</a> / {categoryName(s.category)}</p>
       <div className="title">
         <h1>{s.name}<small>{regionName(s.region)}</small></h1>
         <div className="actions">

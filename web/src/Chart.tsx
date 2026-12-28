@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { formatPeriod, formatValue, timeTicks } from './format.ts';
 import type { Frequency, Point } from './types.ts';
 
@@ -20,16 +20,20 @@ export function Chart({ lines, unit, baseline }: { lines: Line[]; unit: string; 
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800);
   const [hover, setHover] = useState<string | null>(null);
-  useEffect(() => {
-    const o = new ResizeObserver(([e]) => setWidth(Math.max(280, e!.contentRect.width)));
+  const empty = !lines.some(l => l.points.some(p => p.value !== null));
+  // 描画前に幅を測る。「データなし」から切り替わると要素が変わるため、測り直す
+  useLayoutEffect(() => {
+    const measure = () => setWidth(Math.max(240, box.current!.clientWidth));
+    measure();
+    const o = new ResizeObserver(measure);
     o.observe(box.current!);
     return () => o.disconnect();
-  }, []);
+  }, [empty]);
 
   const valued = lines.flatMap(l => l.points.filter(p => p.value !== null));
   const dates = [...new Set(valued.map(p => p.start))].sort();
   useEffect(() => setHover(null), [lines]);
-  if (!valued.length) return <div ref={box} className="empty">この期間のデータはありません</div>;
+  if (empty) return <div ref={box} className="empty">この期間のデータはありません</div>;
 
   const small = width < 520;
   const H = small ? 260 : 340, L = small ? 52 : 64, R = 16, T = 14, B = 28;
@@ -105,16 +109,16 @@ export function Chart({ lines, unit, baseline }: { lines: Line[]; unit: string; 
   );
 }
 
-export function Spark({ values }: { values: (number | null)[] }) {
+export function Spark({ values, width: W = 96, height: H = 28 }: { values: (number | null)[]; width?: number; height?: number }) {
   const v = values.filter(x => x !== null);
   if (v.length < 2) return <span className="muted">-</span>;
-  const W = 96, H = 28, lo = Math.min(...v), hi = Math.max(...v);
+  const lo = Math.min(...v), hi = Math.max(...v);
   const pt = (x: number, i: number) => `${(3 + (i / (values.length - 1)) * (W - 6)).toFixed(1)},${(3 + (1 - (hi === lo ? 0.5 : (x - lo) / (hi - lo))) * (H - 6)).toFixed(1)}`;
   let pen = 'M';
   const d = values.map((x, i) => { if (x === null) { pen = 'M'; return ''; } const s = pen + pt(x, i); pen = 'L'; return s; }).join('');
   const [cx, cy] = pt(values.at(-1)!, values.length - 1).split(',');
   return (
-    <svg width={W} height={H} className="spark" aria-hidden="true">
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="spark" aria-hidden="true">
       <path d={d} /><circle cx={cx} cy={cy} r={2.5} />
     </svg>
   );

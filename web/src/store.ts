@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toCsv } from './calc.ts';
 import { categoryName, FREQUENCY, regionName, STATUS } from './format.ts';
-import type { Catalog, SeriesFile, SeriesInfo, SourceInfo } from './types.ts';
+import type { Catalog, Category, MovesFile, SeriesFile, SeriesInfo, SourceInfo } from './types.ts';
 
 export const MAX_COMPARE = 5;
 export const ACTIONS_URL = 'https://github.com/Dradra-man/manufacturing-cost-intelligence/actions';
@@ -12,6 +12,7 @@ async function load<T>(path: string): Promise<T> {
   return res.json();
 }
 export const loadCatalog = () => load<Catalog>('data/catalog.json');
+export const loadMoves = () => load<MovesFile>('data/moves.json');
 
 const cache = new Map<string, Promise<SeriesFile>>();
 export function loadSeries(id: string): Promise<SeriesFile> {
@@ -50,6 +51,19 @@ export function useIdList(name: string) {
   const toggle = useCallback((id: string, max = Infinity) =>
     set(l => (l.includes(id) ? l.filter(x => x !== id) : l.length < max ? [...l, id] : l)), []);
   return [ids, toggle, set] as const;
+}
+
+/** 利用者が選んだカテゴリー別の代表指標。変更していないカテゴリーは初期設定を使う */
+export function useRepresentatives(defaults: Record<Category, string[]>) {
+  const [custom, set] = useState<Partial<Record<Category, string[]>>>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem('mci.representatives') ?? '{}') as Record<string, unknown>;
+      return Object.fromEntries(Object.entries(v ?? {}).filter(([k, l]) => k in defaults && Array.isArray(l) && l.every(x => typeof x === 'string')));
+    } catch { return {}; }
+  });
+  useEffect(() => { try { localStorage.setItem('mci.representatives', JSON.stringify(custom)); } catch { /* 保存不可 */ } }, [custom]);
+  const update = (c: Category, ids: string[] | null) => set(old => { const { [c]: _, ...rest } = old; return ids ? { ...rest, [c]: ids } : rest; });
+  return { get: (c: Category) => custom[c] ?? defaults[c], changed: (c: Category) => !!custom[c], update };
 }
 
 const HEAD = ['指標ID', '指標名', 'カテゴリー', '国・地域', '対象期間（開始）', '対象期間（終了）', '観測値', '単位', '通貨', '指数の基準', '更新頻度',
