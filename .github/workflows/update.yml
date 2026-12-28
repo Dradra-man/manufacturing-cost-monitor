@@ -1,0 +1,79 @@
+# データの更新と画面の公開
+name: データ更新
+on:
+  schedule:
+    - cron: '17 21 * * *' # 毎日 6:17（日本時間）。GitHubの混雑時は遅れることがある
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 更新時期でない情報源も取得する
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '.github/workflows/check-sources.yml']
+permissions:
+  contents: read
+# データベースを同時に書き換えない
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # data ブランチへの保存に使う
+    env:
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: 蓄積済みデータの復元
+        run: |
+          bash scripts/restore-db.sh origin data/mci.sqlite
+          if [ -f data/mci.sqlite ]; then cp data/mci.sqlite data/before.sqlite; fi
+      - name: データの取得
+        env:
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        # 終了コード3は一部の情報源の失敗。前回のデータを残して続行し、画面に失敗を表示する
+        run: node collector/run.ts $FORCE || [ $? -eq 3 ]
+      - name: 保存前の検査
+        run: node collector/check-db.ts data/before.sqlite data/mci.sqlite
+      - name: 画面の作成
+        run: |
+          npm run export
+          npm run build
+      - name: データの保存
+        run: bash scripts/save-db.sh origin data/mci.sqlite
+      - name: 予備の保管（14日間）
+        uses: actions/upload-artifact@v7
+        with:
+          name: database
+          path: data/mci.sqlite
+          retention-days: 14
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

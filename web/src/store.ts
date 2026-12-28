@@ -4,7 +4,8 @@ import { categoryName, FREQUENCY, regionName, STATUS } from './format.ts';
 import type { Catalog, Category, MovesFile, SeriesFile, SeriesInfo, SourceInfo } from './types.ts';
 
 export const MAX_COMPARE = 5;
-export const ACTIONS_URL = 'https://github.com/Dradra-man/manufacturing-cost-intelligence/actions';
+/** 手動更新の実行画面。実行できるのはリポジトリの権限者だけ */
+export const UPDATE_URL = 'https://github.com/Dradra-man/manufacturing-cost-intelligence/actions/workflows/update.yml';
 
 async function load<T>(path: string): Promise<T> {
   const res = await fetch(path, { cache: 'no-cache' });

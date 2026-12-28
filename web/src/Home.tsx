@@ -5,7 +5,7 @@ import { pickRange, RangeButtons, toPoints } from './Detail.tsx';
 import { isFeatured, REPRESENTATIVES, TREND_SETS } from './featured.ts';
 import { CATEGORIES, formatPeriod, formatTime, formatValue, FREQUENCY, regionName, seriesLabel } from './format.ts';
 import { Delta, Picker, Star } from './parts.tsx';
-import { loadMoves, useRepresentatives, useSeries } from './store.ts';
+import { loadMoves, UPDATE_URL, useRepresentatives, useSeries } from './store.ts';
 import type { Catalog, Category, Frequency, MovesFile, SeriesInfo, Span } from './types.ts';
 
 const MAX_REPS = 5;
@@ -85,6 +85,7 @@ function StatusCard({ catalog }: { catalog: Catalog }) {
         <div><dt>取得失敗</dt><dd className={failed.length ? 'bad' : ''}>{failed.length > 0 && '⚠ '}{failed.length} <small>情報源</small></dd></div>
       </dl>
       {failed.length > 0 && <p className="bad small">{failed.map(s => s.name).join('、')}は前回のデータを表示中</p>}
+      <p className="manual"><a className="button" href={UPDATE_URL} target="_blank" rel="noreferrer">手動更新</a><small>毎日6時台に自動更新。手動更新はGitHubの画面で「Run workflow」を押す（管理者のみ）</small></p>
     </section>
   );
 }

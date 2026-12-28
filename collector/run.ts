@@ -59,4 +59,5 @@ async function collectOne(s: Source): Promise<boolean> {
 
 if (!targets.length) console.log('更新時期の情報源はありません');
 const results = await Promise.all(targets.map(collectOne));
-if (results.includes(false)) process.exitCode = 1;
+// 一部の失敗は、プログラム自体の異常終了（1）と区別する
+if (results.includes(false)) process.exitCode = 3;
