@@ -1,0 +1,60 @@
+// 使い方: node collector/run.ts [--force] [--source=boj,nbs] [--db=data/mci.sqlite]
+import { mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { Store } from './db.ts';
+import { sources } from './sources/index.ts';
+import type { Source } from './types.ts';
+
+const { values: opt } = parseArgs({
+  options: {
+    force: { type: 'boolean', default: false },
+    source: { type: 'string' },
+    db: { type: 'string', default: 'data/mci.sqlite' },
+  },
+});
+
+const wanted = opt.source?.split(',');
+const unknown = wanted?.filter(id => !sources.some(s => s.id === id)) ?? [];
+if (unknown.length) {
+  console.error(`情報源が存在しない: ${unknown.join(', ')}（指定可能: ${sources.map(s => s.id).join(', ')}）`);
+  process.exit(2);
+}
+
+const dir = dirname(opt.db);
+mkdirSync(dir, { recursive: true });
+const store = new Store(opt.db);
+for (const s of sources) store.registerSource(s);
+
+const isDue = (s: Source) => {
+  const last = store.lastSuccess(s.id);
+  // 毎日ほぼ同時刻の実行で判定がぶれないよう、6時間の余裕を持たせる
+  return !last || Date.now() - Date.parse(last) >= s.intervalDays * 86_400_000 - 6 * 3_600_000;
+};
+const targets = sources.filter(s => wanted ? wanted.includes(s.id) : opt.force || isDue(s));
+
+async function collectOne(s: Source): Promise<boolean> {
+  const startedAt = new Date().toISOString();
+  try {
+    const data = await s.collect({
+      knownPeriods: id => store.knownPeriods(id),
+      cacheDir: join(dir, 'cache', s.id),
+      today: startedAt.slice(0, 10),
+    });
+    const rows = store.save(s, data, startedAt);
+    store.logRun(s.id, startedAt, rows, data.warnings, null);
+    const sec = ((Date.now() - Date.parse(startedAt)) / 1000).toFixed(0);
+    console.log(`成功 ${s.id}: ${data.series.length}系列 ${rows}件 (${sec}秒)`);
+    for (const w of data.warnings) console.log(`  注意 ${w}`);
+    return true;
+  } catch (e) {
+    const message = (e as Error).message;
+    store.logRun(s.id, startedAt, 0, [], message);
+    console.error(`失敗 ${s.id}: ${message}（前回のデータを保持）`);
+    return false;
+  }
+}
+
+if (!targets.length) console.log('更新時期の情報源はありません');
+const results = await Promise.all(targets.map(collectOne));
+if (results.includes(false)) process.exitCode = 1;
