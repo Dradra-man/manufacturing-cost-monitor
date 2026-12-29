@@ -32,7 +32,7 @@ for (const s of db.prepare('SELECT * FROM series ORDER BY series_id').all() as R
   list.push({
     id: s.series_id, indicatorId: s.indicator_id, name: s.name_ja, category: s.category, region: s.region, valueType: s.value_type,
     unit: s.unit, currency: s.currency, basePeriod: s.base_period, frequency, definition: s.definition_ja, compareGroup: s.compare_group,
-    sourceId: s.source_id, sourceUrl: s.source_url, sourceCode: s.source_code,
+    sourceId: s.source_id, sourceUrl: s.source_url, sourceCode: s.source_code, dataset: s.dataset_name ?? s.source_code,
     latest: { start: last.start, end, value: last.value!, status: last.status },
     prev: previousChange(valued, valued.length - 1, frequency), yoy: yearChange(valued, valued.length - 1, frequency),
     stale: isStale(end, frequency, today),

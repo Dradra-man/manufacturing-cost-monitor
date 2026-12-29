@@ -56,6 +56,7 @@ const DEFS: Def[] = [
 ];
 
 interface JsonStat {
+  label: string;
   id: string[]; size: number[]; value: Record<string, number>; status?: Record<string, string>;
   dimension: Record<string, { category: { index: Record<string, number> } }>;
 }
@@ -90,7 +91,7 @@ export function region(geo: string): string | null {
 const FREQ: Record<string, Frequency> = { M: 'M', Q: 'Q', S: 'S', A: 'A' };
 
 export const eurostat: Source = {
-  id: 'eurostat', name: 'Eurostat', homeUrl: 'https://ec.europa.eu/eurostat',
+  id: 'eurostat', name: 'Eurostat', homeUrl: 'https://ec.europa.eu/eurostat', dataset: 'Eurostat database',
   license: '商用を含め再利用可（EU、EFTA、加盟候補国のデータ。出典表示が必要）', credit: '出典: Eurostat', allowLink: true, intervalDays: 7,
   async collect(): Promise<Collected> {
     const series = new Map<string, Series>(), observations: Observation[] = [];
@@ -109,10 +110,16 @@ export const eurostat: Source = {
           series.set(id, {
             ...common, id, indicatorId: `es_${key}`, region: r, compareGroup: comparable ? `eurostat.${key}` : null,
             sourceUrl: `https://ec.europa.eu/eurostat/databrowser/view/${dataset}/default/table`,
+            dataset: `${j.label}（${dataset}）`,
             sourceCode: `${dataset}/${Object.values(filters).join('/')}/${dims.geo}`,
           });
         }
-        observations.push({ seriesId: id, start: parsePeriod(dims.time!), value, status: /[pe]/.test(flag) ? 'provisional' : 'ok', publishedAt: null });
+        // 価格がない期間を0で返すことがある。実際の価格ではないので欠測にする
+        const absent = d.valueType === 'price' && value <= 0;
+        observations.push({
+          seriesId: id, start: parsePeriod(dims.time!), value: absent ? null : value,
+          status: absent ? 'missing' : /[pe]/.test(flag) ? 'provisional' : 'ok', publishedAt: null,
+        });
         count++;
       }
       if (!count) throw new Error(`${d.dataset} (${d.key}) の取得件数が0件`);

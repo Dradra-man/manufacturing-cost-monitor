@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { previousChange, rangeAvailable, RANGES, sliceRange, type RangeKey } from './calc.ts';
 import { Chart } from './Chart.tsx';
-import { categoryName, FOCUS, formatPeriod, formatTime, formatValue, FREQUENCY, regionName, STATUS } from './format.ts';
+import { categoryName, FOCUS, formatPeriod, formatTime, formatValue, FREQUENCY, provenance, regionName, STATUS } from './format.ts';
 import { Delta, SourceLink, Star } from './parts.tsx';
 import { csvRows, downloadCsv, MAX_COMPARE, useSeries } from './store.ts';
 import type { Point, SeriesFile, SeriesInfo, SourceInfo } from './types.ts';
@@ -38,6 +38,8 @@ export function Detail({ series: s, source, siblings, favorite, onFavorite, comp
     const valued = points.filter(p => p.value !== null), at = new Map(valued.map((p, i) => [p.start, i]));
     return (file?.rows ?? []).map(r => ({ r, change: at.has(r[0]) ? previousChange(valued, at.get(r[0])!, s.frequency) : null })).reverse();
   }, [file, points, s.frequency]);
+  const row = file?.rows.find(r => r[0] === s.latest.start);
+  const origin = file && row && provenance(s, source, file.dates[row[4]] ?? null, file.dates[row[5]]!);
   const near = [...siblings].sort((a, b) => (FOCUS.indexOf(a.region) + 1 || 99) - (FOCUS.indexOf(b.region) + 1 || 99) || Number(a.stale) - Number(b.stale));
   const partners = new Set(siblings.map(x => x.region)).size <= 1 && siblings.some(x => x.region === s.region);
 
@@ -77,12 +79,15 @@ export function Detail({ series: s, source, siblings, favorite, onFavorite, comp
         <h2>統計の定義と出典</h2>
         <dl className="meta">
           <dt>定義</dt><dd>{s.definition}</dd>
-          <dt>情報源</dt><dd>{source.credit}</dd>
+          <dt>情報源</dt><dd>{source.name}</dd>
+          <dt>データセット名</dt><dd>{s.dataset}</dd>
+          <dt>公表年</dt><dd>{origin ? <>{origin.year}年{origin.yearIsFetched && '（取得した版の年。公表日は未取得）'}</> : '-'}</dd>
+          <dt>出典表示</dt><dd>{origin?.citation ?? source.credit}</dd>
           <dt>出典URL</dt><dd><SourceLink source={source} url={s.sourceUrl} /></dd>
           <dt>系列コード</dt><dd>{s.sourceCode}</dd>
           <dt>指標ID</dt><dd>{s.id}</dd>
           <dt>利用条件</dt><dd>{source.license}</dd>
-          <dt>最終取得</dt><dd>{formatTime(source.lastSuccess)}</dd>
+          <dt>取得日</dt><dd>{formatTime(source.lastSuccess)}</dd>
         </dl>
       </section>
       {file && (

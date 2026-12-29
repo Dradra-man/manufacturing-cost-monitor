@@ -11,7 +11,7 @@ test('保存前の検査: 減少、空、破損を拒否する', () => {
   const make = (name: string, periods: number) => {
     const path = join(dir, name), { db } = new Store(path);
     db.exec(`INSERT INTO sources VALUES ('t','t','','','',1);
-      INSERT INTO series VALUES ('a','a','a','material','JP','price','円','JPY',NULL,'M','',NULL,'t','','')`);
+      INSERT INTO series VALUES ('a','a','a','material','JP','price','円','JPY',NULL,'M','',NULL,'t','','','d')`);
     for (let i = 1; i <= periods; i++) db.exec(`INSERT INTO observations VALUES ('a','2026-0${i}-01','2026-0${i}-28',1,'ok',NULL,'x')`);
     db.close();
     return path;

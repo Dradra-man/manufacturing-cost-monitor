@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS series (
   unit TEXT NOT NULL, currency TEXT, base_period TEXT,
   frequency TEXT NOT NULL CHECK (frequency IN ('D','T','W','M','Q','S','A')),
   definition_ja TEXT NOT NULL, compare_group TEXT,
-  source_id TEXT NOT NULL REFERENCES sources, source_url TEXT NOT NULL, source_code TEXT NOT NULL
+  source_id TEXT NOT NULL REFERENCES sources, source_url TEXT NOT NULL, source_code TEXT NOT NULL,
+  dataset_name TEXT
 ) STRICT;
 CREATE TABLE IF NOT EXISTS observations (
   series_id TEXT NOT NULL REFERENCES series, period_start TEXT NOT NULL, period_end TEXT NOT NULL,
@@ -36,6 +37,10 @@ export class Store {
   constructor(path: string) {
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA foreign_keys = ON;' + SCHEMA);
+    // 以前のデータベースに列を追加する
+    if (!this.db.prepare("SELECT 1 FROM pragma_table_info('series') WHERE name='dataset_name'").get()) {
+      this.db.exec('ALTER TABLE series ADD COLUMN dataset_name TEXT');
+    }
   }
 
   registerSource(s: Source) {
@@ -55,16 +60,21 @@ export class Store {
     return (r?.t as string | null) ?? null;
   }
 
+  /** データセット名をまだ1件も記録していない */
+  lacksDataset(sourceId: string): boolean {
+    return !this.db.prepare('SELECT 1 FROM series WHERE source_id=? AND dataset_name IS NOT NULL').get(sourceId);
+  }
+
   /** 1情報源分をまとめて登録する。途中で失敗したら全て取り消し、前回のデータを残す */
   save(source: Source, data: Collected, fetchedAt: string): number {
     if (!data.observations.some(o => o.value !== null)) throw new Error('取得件数が0件');
     const freq = new Map<string, Frequency>(data.series.map(s => [s.id, s.frequency]));
-    const upSeries = this.db.prepare(`INSERT INTO series VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    const upSeries = this.db.prepare(`INSERT INTO series VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(series_id) DO UPDATE SET indicator_id=excluded.indicator_id, name_ja=excluded.name_ja,
       category=excluded.category, region=excluded.region, value_type=excluded.value_type, unit=excluded.unit,
       currency=excluded.currency, base_period=excluded.base_period, frequency=excluded.frequency,
       definition_ja=excluded.definition_ja, compare_group=excluded.compare_group,
-      source_url=excluded.source_url, source_code=excluded.source_code`);
+      source_url=excluded.source_url, source_code=excluded.source_code, dataset_name=excluded.dataset_name`);
     // 取得済みの値を欠測で消さない
     const upObs = this.db.prepare(`INSERT INTO observations VALUES (?,?,?,?,?,?,?)
       ON CONFLICT(series_id, period_start) DO UPDATE SET value=excluded.value, status=excluded.status,
@@ -74,8 +84,10 @@ export class Store {
     try {
       for (const s of data.series) {
         upSeries.run(s.id, s.indicatorId, s.name, s.category, s.region, s.valueType, s.unit, s.currency,
-          s.basePeriod, s.frequency, s.definition, s.compareGroup, source.id, s.sourceUrl, s.sourceCode);
+          s.basePeriod, s.frequency, s.definition, s.compareGroup, source.id, s.sourceUrl, s.sourceCode, s.dataset ?? source.dataset);
       }
+      // 今回の取得に含まれない過去の系列にも、データセット名を付ける
+      this.db.prepare('UPDATE series SET dataset_name=? WHERE source_id=? AND dataset_name IS NULL').run(source.dataset, source.id);
       let rows = 0;
       for (const o of data.observations) {
         const f = freq.get(o.seriesId);

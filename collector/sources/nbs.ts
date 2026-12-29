@@ -87,7 +87,7 @@ export function findItem(table: Map<string, [string, string]>, key: string, labe
 }
 
 export const nbs: Source = {
-  id: 'nbs', name: '中国国家統計局', homeUrl: 'https://www.stats.gov.cn/english/',
+  id: 'nbs', name: '中国国家統計局', homeUrl: 'https://www.stats.gov.cn/english/', dataset: 'Market Prices of Important Means of Production in Circulation',
   license: '統計データの利用可。引用時は所定の出典表示が必要',
   credit: 'Quoted from the website of the National Bureau of Statistics (www.stats.gov.cn)',
   allowLink: true, intervalDays: 1,

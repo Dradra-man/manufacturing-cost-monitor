@@ -17,7 +17,7 @@ const CURRENCIES: [string, string, string, number][] = [
 const isWeekday = (d: string) => ![0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay());
 
 export const frankfurter: Source = {
-  id: 'frankfurter', name: 'Frankfurter', homeUrl: 'https://frankfurter.dev/',
+  id: 'frankfurter', name: 'Frankfurter', homeUrl: 'https://frankfurter.dev/', dataset: 'Blended reference rates',
   license: '合成レートは商用を含め利用可', credit: '出典: Frankfurter（各国中央銀行等の公表値に基づく合成レート）', allowLink: true, intervalDays: 1,
   async collect(ctx: CollectContext): Promise<Collected> {
     const last = ctx.knownPeriods('frankfurter.USDJPY').at(-1);

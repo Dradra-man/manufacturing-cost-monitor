@@ -33,7 +33,7 @@ export function dailyMeans(csv: string): { means: Map<string, [string, number][]
 }
 
 export const jepx: Source = {
-  id: 'jepx', name: '日本卸電力取引所（JEPX）', homeUrl: 'https://www.jepx.jp/',
+  id: 'jepx', name: '日本卸電力取引所（JEPX）', homeUrl: 'https://www.jepx.jp/', dataset: 'スポット市場取引結果',
   license: '出所の明示により利用可', credit: '出所: 日本卸電力取引所（JEPX）スポット市場取引結果。日平均は本サイトで算出',
   allowLink: true, intervalDays: 1,
   async collect(ctx: CollectContext): Promise<Collected> {

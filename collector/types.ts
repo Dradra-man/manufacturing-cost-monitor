@@ -21,6 +21,8 @@ export interface Series {
   compareGroup: string | null;
   sourceUrl: string;
   sourceCode: string;
+  /** 提供元でのデータセット名。省略時は情報源の dataset を使う */
+  dataset?: string;
 }
 
 export interface Observation {
@@ -51,11 +53,14 @@ export interface Source {
   id: string;
   name: string;
   homeUrl: string;
+  dataset: string;
   license: string;
   credit: string;
   /** false の場合、画面では出典URLをリンクにせず文字で表示する */
   allowLink: boolean;
   /** 前回成功からこの日数が経過したら再取得する */
   intervalDays: number;
+  /** 手動更新でも、前回成功からこの時間が経過するまで再取得しない */
+  minHours?: number;
   collect(ctx: CollectContext): Promise<Collected>;
 }

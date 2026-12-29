@@ -3,7 +3,7 @@ import iso3 from './iso3.json' with { type: 'json' };
 const USER_AGENT = 'ManufacturingCostIntelligence/0.1';
 export const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-/** 一時的な失敗だけ再試行する。4xx（429を除く）はすぐ失敗させる */
+/** 一時的な失敗だけ、最大2回再試行する。4xxはすぐ失敗させる */
 export async function fetchBytes(url: string, init: RequestInit = {}): Promise<Uint8Array> {
   let last: unknown;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -17,7 +17,12 @@ export async function fetchBytes(url: string, init: RequestInit = {}): Promise<U
       });
       if (res.ok) return new Uint8Array(await res.arrayBuffer());
       last = new Error(`HTTP ${res.status}: ${url}`);
-      if (res.status < 500 && res.status !== 429) break;
+      if (res.status === 429) {
+        // 呼び出し過多。短い待ち時間が示されたときだけ従い、それ以外は次回の更新に回す
+        const wait = Number(res.headers.get('retry-after') ?? NaN);
+        if (!(wait <= 30)) break;
+        await sleep(wait * 1000);
+      } else if (res.status < 500) break;
     } catch (e) {
       last = new Error(`接続失敗: ${url} (${(e as Error).cause ?? (e as Error).message})`);
     }

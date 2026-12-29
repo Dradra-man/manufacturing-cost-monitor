@@ -129,7 +129,7 @@ export function unitPrices(csv: string, year: number, items: Item[]): Map<string
 }
 
 export const customs: Source = {
-  id: 'customs', name: '財務省貿易統計', homeUrl: 'https://www.customs.go.jp/toukei/info/',
+  id: 'customs', name: '財務省貿易統計', homeUrl: 'https://www.customs.go.jp/toukei/info/', dataset: '貿易統計 品別国別表（輸入）',
   license: '政府統計の総合窓口（e-Stat）利用規約。商用利用可、出典と加工の明示が必要',
   credit: '出典: 財務省「貿易統計」（e-Stat）を加工して作成', allowLink: true, intervalDays: 7,
   async collect(ctx: CollectContext): Promise<Collected> {

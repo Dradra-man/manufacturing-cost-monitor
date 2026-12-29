@@ -4,7 +4,7 @@ import { Store } from '../db.ts';
 import type { Collected, Observation, Source } from '../types.ts';
 
 const source: Source = {
-  id: 't', name: 't', homeUrl: '', license: '', credit: '', allowLink: true, intervalDays: 1,
+  id: 't', name: 't', homeUrl: '', dataset: 'd', license: '', credit: '', allowLink: true, intervalDays: 1,
   collect: async () => { throw new Error('未使用'); },
 };
 const data = (...obs: [string, number | null][]): Collected => ({
@@ -51,4 +51,14 @@ test('エラーは取得記録に残り、最終成功日時は変わらない',
   assert.ok(before);
   assert.equal(s.lastSuccess('t'), before);
   assert.equal(s.db.prepare("SELECT error_message e FROM fetch_runs WHERE status='error'").get()!.e, 'HTTP 500');
+});
+
+test('以前のデータベースに列を追加し、取得しなかった系列にもデータセット名を付ける', () => {
+  const s = open();
+  s.save(source, data(['2026-01-01', 1]), 'x');
+  s.db.exec("INSERT INTO series SELECT 't.old',indicator_id,name_ja,category,region,value_type,unit,currency,base_period,frequency,definition_ja,compare_group,source_id,source_url,source_code,NULL FROM series; UPDATE series SET dataset_name=NULL");
+  assert.equal(s.lacksDataset('t'), true);
+  s.save(source, data(['2026-01-01', 1]), 'y');
+  assert.equal(s.lacksDataset('t'), false);
+  assert.deepEqual(s.db.prepare('SELECT DISTINCT dataset_name d FROM series').all().map(r => r.d), ['d']);
 });

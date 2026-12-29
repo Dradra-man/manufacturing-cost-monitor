@@ -19,7 +19,7 @@ const DATASETS = [
 ];
 
 export const ilo: Source = {
-  id: 'ilo', name: 'ILOSTAT', homeUrl: 'https://ilostat.ilo.org/',
+  id: 'ilo', name: 'ILOSTAT', homeUrl: 'https://ilostat.ilo.org/', dataset: 'ILOSTAT',
   license: 'CC BY 4.0', credit: '出典: International Labour Organization, ILOSTAT', allowLink: true, intervalDays: 30,
   async collect(): Promise<Collected> {
     const series = new Map<string, Series>(), observations: Observation[] = [], unknown = new Set<string>();
@@ -44,7 +44,7 @@ export const ilo: Source = {
             category: 'labor', region, valueType: 'price', unit: `${currency}/月`, currency, basePeriod: null, frequency: 'A',
             definition: d.definition + (usd ? '。USD換算はILOによる' : ''),
             // 国ごとに調査方法が異なるため、賃金の金額どうしは比較対象にしない
-            compareGroup: null, sourceUrl: 'https://ilostat.ilo.org/data/', sourceCode: `${d.code}/${kind}/${r.ref_area}`,
+            compareGroup: null, sourceUrl: 'https://ilostat.ilo.org/data/', dataset: `ILOSTAT ${d.code}`, sourceCode: `${d.code}/${kind}/${r.ref_area}`,
           });
         }
         observations.push({ seriesId: id, start: parsePeriod(r.time!), value: toNumber(r.obs_value), status: 'ok', publishedAt: null });

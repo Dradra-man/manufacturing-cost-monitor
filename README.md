@@ -23,5 +23,23 @@ npm test            自動テスト
 - [Phase 4 ダッシュボード](docs/phase4_result.md) / [ホーム画面](docs/phase4_home.md)
 - [Phase 5 自動更新・運用](docs/phase5_operation.md)
 - [Phase 6 動作確認・テスト結果](docs/phase6_test.md)
+- [OECDデータの利用規約への対応](docs/oecd_compliance.md)
 
-各データの出典と利用条件は、画面の「指標一覧」下部と各指標の詳細画面に表示している。
+## データの情報源と利用規約
+
+| 情報源 | 主なデータ | 利用規約 |
+|---|---|---|
+| [世界銀行](https://www.worldbank.org/en/research/commodity-markets) | 一次産品の国際価格 | [Terms of Use for Datasets](https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets)（CC BY 4.0） |
+| [財務省貿易統計（e-Stat）](https://www.customs.go.jp/toukei/info/) | 日本の輸入単価（加工して作成） | [e-Stat 利用規約](https://www.e-stat.go.jp/terms-of-use) |
+| [中国国家統計局](https://www.stats.gov.cn/english/) | 中国の流通価格 | [Terms of Service](https://www.stats.gov.cn/english/nbs/200701/t20070104_59236.html) |
+| [Eurostat](https://ec.europa.eu/eurostat) | 欧州の電力、ガス、労働コスト、物価指数 | [Copyright notice](https://ec.europa.eu/eurostat/help/copyright-notice) |
+| [米国労働統計局（BLS）](https://www.bls.gov/) | 米国の物価指数、時給 | [API Terms of Service](https://www.bls.gov/developers/termsOfService.htm) |
+| [ILOSTAT](https://ilostat.ilo.org/) | 国別の賃金、最低賃金 | [Rights and permissions](https://www.ilo.org/rights-and-permissions) |
+| [OECD](https://www.oecd.org/en/data.html) | 製造業の賃金指数 | [Terms and Conditions](https://www.oecd.org/en/about/terms-conditions.html)「3. Data」 |
+| [厚生労働省](https://www.mhlw.go.jp/) | 日本の最低賃金（加工して作成） | [利用規約](https://www.mhlw.go.jp/chosakuken/index.html)（PDL1.0） |
+| [日本卸電力取引所（JEPX）](https://www.jepx.jp/) | 日本の卸電力価格（日平均は本サイトで算出） | [免責事項・著作権](https://www.jepx.jp/disclaimer/) |
+| [Frankfurter](https://frankfurter.dev/) | 為替の参考レート | [公式サイトのFAQ](https://frankfurter.dev/) |
+
+変動率、指数への換算、単価は本サイトで計算したもので、各提供元の公式見解ではない。本サイトは、どの提供元からも承認や推奨を受けていない。
+
+各指標の出典と利用条件は、詳細画面とCSVにも表示している。再利用するときは、各提供元の規約を確認すること。

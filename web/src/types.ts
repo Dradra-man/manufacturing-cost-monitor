@@ -13,7 +13,7 @@ export interface SeriesInfo {
   id: string; indicatorId: string; name: string; category: Category; region: string;
   valueType: 'price' | 'index' | 'rate'; unit: string; currency: string | null; basePeriod: string | null;
   frequency: Frequency; definition: string; compareGroup: string | null;
-  sourceId: string; sourceUrl: string; sourceCode: string;
+  sourceId: string; sourceUrl: string; sourceCode: string; dataset: string;
   latest: { start: string; end: string; value: number; status: ObservationStatus };
   prev: Change | null; yoy: Change | null;
   stale: boolean; spark: (number | null)[];

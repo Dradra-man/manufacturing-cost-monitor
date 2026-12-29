@@ -12,7 +12,7 @@ export function fiscalYear(label: string): number | null {
 }
 
 export const mhlw: Source = {
-  id: 'mhlw', name: '厚生労働省', homeUrl: 'https://www.mhlw.go.jp/',
+  id: 'mhlw', name: '厚生労働省', homeUrl: 'https://www.mhlw.go.jp/', dataset: '地域別最低賃金の全国一覧',
   license: '公共データ利用規約（PDL1.0）', credit: '出典: 厚生労働省「地域別最低賃金の全国一覧」を加工して作成', allowLink: true, intervalDays: 30,
   async collect(): Promise<Collected> {
     const links = [...new Set([...(await fetchText(PAGE)).matchAll(/href="([^"]+\.xlsx)"/g)].map(m => new URL(m[1]!, PAGE).href))];

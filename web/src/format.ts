@@ -1,5 +1,5 @@
 import { shiftMonths } from './calc.ts';
-import type { Category, Frequency, SeriesInfo } from './types.ts';
+import type { Category, Frequency, SeriesInfo, SourceInfo } from './types.ts';
 
 export const CATEGORIES: [Category, string][] = [
   ['material', '材料費'], ['labor', '人件費'], ['energy', 'エネルギー費'], ['fx', '為替'], ['logistics', '物流費'],
@@ -38,6 +38,19 @@ export function formatPeriod(start: string, f: Frequency): string {
 export const formatTime = (iso: string | null) => iso
   ? new Date(iso).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
   : '-';
+
+/** 出典の表示項目。公表日を示さない提供元では、取得した版の年を公表年とする */
+export function provenance(s: Pick<SeriesInfo, 'sourceId' | 'sourceUrl' | 'dataset'>, source: Pick<SourceInfo, 'credit'>, published: string | null, fetched: string) {
+  const at = (o: Intl.DateTimeFormatOptions, locale = 'en-GB') => new Date(fetched).toLocaleDateString(locale, { timeZone: 'Asia/Tokyo', ...o });
+  const year = published?.slice(0, 4) ?? at({ year: 'numeric' });
+  return {
+    year, yearIsFetched: !published,
+    // OECDの利用規約が定める引用形式
+    citation: s.sourceId === 'oecd'
+      ? `OECD (${year}), ${s.dataset}, OECD Data Explorer, ${s.sourceUrl} (accessed on ${at({ day: 'numeric', month: 'long', year: 'numeric' })})`
+      : source.credit,
+  };
+}
 
 /** 横軸の目盛り。範囲に応じて日、月、年の区切りを選ぶ */
 export function timeTicks(from: string, to: string, max: number): { date: string; label: string }[] {

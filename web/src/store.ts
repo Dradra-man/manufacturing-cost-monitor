@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toCsv } from './calc.ts';
-import { categoryName, FREQUENCY, regionName, STATUS } from './format.ts';
+import { categoryName, FREQUENCY, provenance, regionName, STATUS } from './format.ts';
 import type { Catalog, Category, MovesFile, SeriesFile, SeriesInfo, SourceInfo } from './types.ts';
 
 export const MAX_COMPARE = 5;
@@ -68,13 +68,16 @@ export function useRepresentatives(defaults: Record<Category, string[]>) {
 }
 
 const HEAD = ['指標ID', '指標名', 'カテゴリー', '国・地域', '対象期間（開始）', '対象期間（終了）', '観測値', '単位', '通貨', '指数の基準', '更新頻度',
-  '取得ステータス', '公表日', 'データ取得日時', '情報源', '出典URL', '出典表示', '定義'];
+  '取得ステータス', '公表日', 'データ取得日時', '情報源', 'データセット名', '公表年（公表日が不明な場合は取得年）', '出典URL', '出典表示', '利用条件', '定義'];
 
 export function csvRows(s: SeriesInfo, source: SourceInfo, file: SeriesFile, latestOnly = false): (string | number | null)[][] {
   const rows = latestOnly ? file.rows.filter(r => r[0] === s.latest.start) : file.rows;
-  return rows.map(([start, end, value, status, pub, got]) => [s.id, s.name, categoryName(s.category), regionName(s.region), start, end, value,
+  return rows.map(([start, end, value, status, pub, got]) => {
+    const p = provenance(s, source, file.dates[pub] ?? null, file.dates[got]!);
+    return [s.id, s.name, categoryName(s.category), regionName(s.region), start, end, value,
     s.unit, s.currency, s.basePeriod, FREQUENCY[s.frequency], STATUS[status], file.dates[pub] ?? null, file.dates[got] ?? null,
-    source.name, s.sourceUrl, source.credit, s.definition]);
+    source.name, s.dataset, p.year, s.sourceUrl, p.citation, source.license, s.definition];
+  });
 }
 
 export function downloadCsv(name: string, rows: (string | number | null)[][]) {

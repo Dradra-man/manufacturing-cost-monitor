@@ -7,7 +7,7 @@ const IDS = [
   'customs.resin_hdpe.WLD', 'customs.resin_pvc.WLD', 'customs.resin_pa.WLD', 'customs.resin_pc.WLD', 'customs.pulp_softwood.WLD',
   'nbs.steel_hot', 'nbs.copper', 'nbs.aluminum', 'nbs.resin_pp', 'nbs.resin_pe', 'nbs.corrugated',
   'oecd.wage_index.JP', 'oecd.wage_index.KR', 'ilo.wage_mfg_local.CN', 'ilo.wage_mfg_local.ID', 'bls.wage', 'eurostat.labor_cost.EU',
-  'mhlw.minimum_wage', 'oecd.minimum_wage.KR', 'ilo.minimum_wage_local.CN', 'ilo.minimum_wage_local.ID',
+  'mhlw.minimum_wage', 'ilo.minimum_wage_local.KR', 'ilo.minimum_wage_local.CN', 'ilo.minimum_wage_local.ID',
   'worldbank.brent', 'worldbank.wti', 'worldbank.gas_us', 'worldbank.gas_eu', 'worldbank.lng_jp', 'worldbank.coal_au', 'jepx.system',
   'nbs.lng', 'nbs.coal_thermal', 'nbs.diesel', 'eurostat.power_industry.EU', 'eurostat.gas_industry.EU',
   'frankfurter.USDJPY', 'frankfurter.CNYJPY', 'frankfurter.KRWJPY', 'frankfurter.IDRJPY', 'frankfurter.EURJPY', 'frankfurter.THBJPY',

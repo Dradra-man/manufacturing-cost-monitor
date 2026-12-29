@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Store } from './db.ts';
+import { applyPolicy } from './policy.ts';
 import { sources } from './sources/index.ts';
 import type { Source } from './types.ts';
 
@@ -25,13 +26,24 @@ const dir = dirname(opt.db);
 mkdirSync(dir, { recursive: true });
 const store = new Store(opt.db);
 for (const s of sources) store.registerSource(s);
+const { removed, corrected } = applyPolicy(store.db);
+if (removed || corrected) console.log(`公開条件の適用: ${removed}件を削除、${corrected}件を欠測に修正`);
 
 const isDue = (s: Source) => {
   const last = store.lastSuccess(s.id);
   // 定期実行は数時間遅れることがある。日次の情報源が1日飛ばないよう、12時間の余裕を持たせる
-  return !last || Date.now() - Date.parse(last) >= s.intervalDays * 86_400_000 - 12 * 3_600_000;
+  return !last || store.lacksDataset(s.id) || Date.now() - Date.parse(last) >= s.intervalDays * 86_400_000 - 12 * 3_600_000;
 };
-const targets = sources.filter(s => wanted ? wanted.includes(s.id) : opt.force || isDue(s));
+/** 提供元が呼び出しの抑制を求めている情報源は、手動更新でも間隔を空ける */
+const tooSoon = (s: Source) => {
+  const last = store.lastSuccess(s.id);
+  return !!s.minHours && !!last && !store.lacksDataset(s.id) && Date.now() - Date.parse(last) < s.minHours * 3_600_000;
+};
+const targets = sources.filter(s => wanted ? wanted.includes(s.id) : opt.force || isDue(s)).filter(s => {
+  if (!tooSoon(s)) return true;
+  console.log(`省略 ${s.id}: 前回の取得から${s.minHours}時間以内`);
+  return false;
+});
 
 async function collectOne(s: Source): Promise<boolean> {
   const startedAt = new Date().toISOString();

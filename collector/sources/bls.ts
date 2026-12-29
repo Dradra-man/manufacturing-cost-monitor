@@ -17,7 +17,7 @@ const ITEMS: [string, string, string, Category, string, string | null][] = [
 ];
 
 export const bls: Source = {
-  id: 'bls', name: '米国労働統計局（BLS）', homeUrl: 'https://www.bls.gov/',
+  id: 'bls', name: '米国労働統計局（BLS）', homeUrl: 'https://www.bls.gov/', dataset: 'BLS Public Data',
   license: 'パブリックドメイン。出典と取得日の表示が必要',
   credit: '出典: U.S. Bureau of Labor Statistics. BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.',
   allowLink: true, intervalDays: 7,
@@ -54,6 +54,7 @@ export const bls: Source = {
       unit: base ? '指数' : 'USD/時', currency: base ? null : 'USD', basePeriod: base, frequency: 'M',
       definition: `${official}。直近の値は速報で、後日改定される`, compareGroup: null,
       sourceUrl: `https://data.bls.gov/timeseries/${code}`, sourceCode: code,
+      dataset: code.startsWith('CES') ? 'Current Employment Statistics (CES)' : 'Producer Price Index (PPI)',
     }));
     return { series, observations, warnings };
   },
