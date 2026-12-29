@@ -5,7 +5,7 @@ import type { Catalog, Category, MovesFile, SeriesFile, SeriesInfo, SourceInfo }
 
 export const MAX_COMPARE = 5;
 /** 手動更新の実行画面。実行できるのはリポジトリの権限者だけ */
-export const UPDATE_URL = 'https://github.com/Dradra-man/manufacturing-cost-intelligence/actions/workflows/update.yml';
+export const UPDATE_URL = 'https://github.com/Dradra-man/manufacturing-cost-monitor/actions/workflows/update.yml';
 
 async function load<T>(path: string): Promise<T> {
   const res = await fetch(path, { cache: 'no-cache' });

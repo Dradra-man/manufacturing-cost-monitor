@@ -2,8 +2,8 @@
 
 製造コストに関わる公開データ（材料費、人件費、エネルギー費、為替、物流費）を毎日自動で集め、一覧・比較できるダッシュボード。
 
-- 画面: https://dradra-man.github.io/manufacturing-cost-intelligence/
-- データ更新: [Actions「データ更新」](https://github.com/Dradra-man/manufacturing-cost-intelligence/actions/workflows/update.yml)（毎日1回）
+- 画面: https://dradra-man.github.io/manufacturing-cost-monitor/
+- データ更新: [Actions「データ更新」](https://github.com/Dradra-man/manufacturing-cost-monitor/actions/workflows/update.yml)（毎日1回）
 
 ## 使い方（手元のPC）
 

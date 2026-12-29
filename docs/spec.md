@@ -2,7 +2,7 @@
 
 作成日：2026年12月29日
 
-公開画面：https://dradra-man.github.io/manufacturing-cost-intelligence/
+公開画面：https://dradra-man.github.io/manufacturing-cost-monitor/
 
 ## 1. 目的（Why の要約）
 
