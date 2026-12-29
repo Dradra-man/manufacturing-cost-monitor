@@ -61,7 +61,7 @@ export function App() {
     <>
       <header>
         <div className="wrap">
-          <a className="brand" href="#/">Manufacturing Cost Intelligence</a>
+          <a className="brand" href="#/">Manufacturing Cost Monitor</a>
           <nav>
             {tabs.map(([key, label]) => <a key={key} href={`#/${key}`} aria-current={page === key ? 'page' : undefined}>{label}</a>)}
           </nav>

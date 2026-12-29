@@ -1,4 +1,4 @@
-# 仕様書：Manufacturing Cost Intelligence（製造コスト市況ダッシュボード）
+# 仕様書：Manufacturing Cost Monitor（製造コスト市況ダッシュボード）
 
 作成日：2026年12月29日
 

@@ -1,6 +1,6 @@
 import iso3 from './iso3.json' with { type: 'json' };
 
-const USER_AGENT = 'ManufacturingCostIntelligence/0.1';
+const USER_AGENT = 'ManufacturingCostMonitor/0.1';
 export const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 /** 一時的な失敗だけ、最大2回再試行する。4xxはすぐ失敗させる */

@@ -1,4 +1,4 @@
-# Manufacturing Cost Intelligence
+# Manufacturing Cost Monitor
 
 製造コストに関わる公開データ（材料費、人件費、エネルギー費、為替、物流費）を毎日自動で集め、一覧・比較できるダッシュボード。
 
