@@ -2,7 +2,7 @@
 name: データ更新
 on:
   schedule:
-    - cron: '17 21 * * *' # 毎日 6:17（日本時間）。GitHubの混雑時は遅れることがある
+    - cron: '17 21 * * *' # 毎日 6:17（日本時間）を予定。GitHubの混雑で数時間遅れることがある
   workflow_dispatch:
     inputs:
       force:

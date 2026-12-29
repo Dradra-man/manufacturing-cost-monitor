@@ -36,7 +36,7 @@
 
 - ホーム画面は [phase4_home.md](phase4_home.md) を参照。
 - お気に入りと比較の選択は端末ごとに保存され、同期しない。
-- 手動更新のボタンと、GitHub Pagesでの公開は、Phase 5で追加する。
+- 自動更新、手動更新、公開は [phase5_operation.md](phase5_operation.md) を参照。
 
 ## 5. 手元のPCで見る方法
 

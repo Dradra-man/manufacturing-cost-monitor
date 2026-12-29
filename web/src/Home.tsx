@@ -85,7 +85,7 @@ function StatusCard({ catalog }: { catalog: Catalog }) {
         <div><dt>取得失敗</dt><dd className={failed.length ? 'bad' : ''}>{failed.length > 0 && '⚠ '}{failed.length} <small>情報源</small></dd></div>
       </dl>
       {failed.length > 0 && <p className="bad small">{failed.map(s => s.name).join('、')}は前回のデータを表示中</p>}
-      <p className="manual"><a className="button" href={UPDATE_URL} target="_blank" rel="noreferrer">手動更新</a><small>毎日6時台に自動更新。手動更新はGitHubの画面で「Run workflow」を押す（管理者のみ）</small></p>
+      <p className="manual"><a className="button" href={UPDATE_URL} target="_blank" rel="noreferrer">手動更新</a><small>毎日1回自動更新（時刻は前後します）。手動更新はGitHubの画面で「Run workflow」を押す（管理者のみ）</small></p>
     </section>
   );
 }

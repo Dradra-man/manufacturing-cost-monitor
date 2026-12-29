@@ -11,7 +11,8 @@ export async function fetchBytes(url: string, init: RequestInit = {}): Promise<U
     try {
       const res = await fetch(url, {
         ...init,
-        headers: { 'User-Agent': USER_AGENT, ...init.headers },
+        // Nodeの既定値「*」はOECDのサーバーが処理できず、HTTP 500になる
+        headers: { 'User-Agent': USER_AGENT, 'Accept-Language': 'en', ...init.headers },
         signal: AbortSignal.timeout(60_000),
       });
       if (res.ok) return new Uint8Array(await res.arrayBuffer());
