@@ -17,6 +17,7 @@ npm test            自動テスト
 
 ## 資料
 
+- [仕様書](docs/spec.md)
 - [Phase 1 公開データソース調査](docs/phase1_data_sources.md)
 - [Phase 2 設計](docs/phase2_design.md)
 - [Phase 3 データ取得・蓄積](docs/phase3_result.md)
