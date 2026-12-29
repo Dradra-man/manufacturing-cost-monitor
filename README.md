@@ -22,5 +22,6 @@ npm test            自動テスト
 - [Phase 3 データ取得・蓄積](docs/phase3_result.md)
 - [Phase 4 ダッシュボード](docs/phase4_result.md) / [ホーム画面](docs/phase4_home.md)
 - [Phase 5 自動更新・運用](docs/phase5_operation.md)
+- [Phase 6 動作確認・テスト結果](docs/phase6_test.md)
 
 各データの出典と利用条件は、画面の「指標一覧」下部と各指標の詳細画面に表示している。
