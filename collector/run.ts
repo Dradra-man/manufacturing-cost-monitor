@@ -28,8 +28,8 @@ for (const s of sources) store.registerSource(s);
 
 const isDue = (s: Source) => {
   const last = store.lastSuccess(s.id);
-  // 毎日ほぼ同時刻の実行で判定がぶれないよう、6時間の余裕を持たせる
-  return !last || Date.now() - Date.parse(last) >= s.intervalDays * 86_400_000 - 6 * 3_600_000;
+  // 定期実行は数時間遅れることがある。日次の情報源が1日飛ばないよう、12時間の余裕を持たせる
+  return !last || Date.now() - Date.parse(last) >= s.intervalDays * 86_400_000 - 12 * 3_600_000;
 };
 const targets = sources.filter(s => wanted ? wanted.includes(s.id) : opt.force || isDue(s));
 
